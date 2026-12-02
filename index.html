@@ -1,0 +1,1246 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ガルパ履歴書メーカー（A4縦版）</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@700;800;900&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg-color: #181a24;
+    --panel-bg: #232736;
+    --accent: #ff3b72;
+    --text-main: #ffffff;
+    --text-sub: #b6bdd0;
+    --border: #3a4057;
+  }
+  *, *::before, *::after {
+    box-sizing: border-box;
+    min-width: 0;
+  }
+  html, body {
+    margin: 0;
+    padding: 0;
+    width: 100%;
+    overflow-x: hidden;
+    background: var(--bg-color);
+    color: var(--text-main);
+    font-family: 'M PLUS Rounded 1c', sans-serif;
+  }
+  body {
+    padding: 14px 12px 32px;
+  }
+  h1 {
+    text-align: center;
+    font-size: clamp(1.1rem, 4vw, 1.45rem);
+    margin: 0 0 14px;
+    color: #fff;
+    letter-spacing: 0.04em;
+    line-height: 1.35;
+  }
+  .app-container {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 18px;
+    width: 100%;
+    max-width: 1380px;
+    margin: 0 auto;
+    align-items: flex-start;
+  }
+
+  /* 入力フォーム：プレビュー枠の高さに合わせて上下スクロール */
+  .editor-panel {
+    flex: 1 1 420px;
+    width: 100%;
+    height: var(--panel-sync-height, 840px);
+    overflow-y: auto;
+    overflow-x: hidden;
+    background: var(--panel-bg);
+    border-radius: 14px;
+    padding: 16px;
+    border: 1px solid var(--border);
+  }
+  .section-title {
+    font-size: 0.96rem;
+    font-weight: 800;
+    background: linear-gradient(90deg, var(--accent), #ff7597);
+    padding: 7px 12px;
+    border-radius: 7px;
+    margin: 18px 0 12px;
+    color: #fff;
+  }
+  .section-title:first-child { margin-top: 0; }
+
+  /* 一時保存ツールバー */
+  .draft-bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    background: #171a26;
+    border: 1px solid var(--border);
+    border-radius: 9px;
+    padding: 9px 11px;
+    margin-bottom: 14px;
+  }
+  .btn-draft-save {
+    background: #2b8a57;
+    color: #fff;
+    border: none;
+    padding: 7px 12px;
+    border-radius: 7px;
+    font-family: inherit;
+    font-size: 0.8rem;
+    font-weight: 800;
+    cursor: pointer;
+  }
+  .btn-draft-reset {
+    background: #353b52;
+    color: #e4e8f5;
+    border: none;
+    padding: 7px 12px;
+    border-radius: 7px;
+    font-family: inherit;
+    font-size: 0.8rem;
+    font-weight: 800;
+    cursor: pointer;
+  }
+  .draft-status {
+    font-size: 0.75rem;
+    color: #9be7c4;
+    margin-left: auto;
+  }
+
+  .form-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+  }
+  .form-group {
+    display: flex;
+    flex-direction: column;
+    margin-bottom: 8px;
+    min-width: 0;
+  }
+  .form-group.full {
+    grid-column: 1 / -1;
+  }
+  label {
+    font-size: 0.78rem;
+    color: var(--text-sub);
+    margin-bottom: 4px;
+    overflow-wrap: anywhere;
+  }
+  input[type="text"],
+  input[type="number"],
+  select,
+  textarea {
+    width: 100%;
+    max-width: 100%;
+    background: #141620;
+    border: 1px solid var(--border);
+    color: #fff;
+    padding: 8px 10px;
+    border-radius: 7px;
+    font-family: inherit;
+    font-size: 16px;
+  }
+  input::placeholder,
+  textarea::placeholder {
+    color: #67708a;
+    font-size: 0.85rem;
+  }
+  textarea {
+    resize: vertical;
+    min-height: 76px;
+    line-height: 1.45;
+  }
+  input[type="file"] {
+    width: 100%;
+    max-width: 100%;
+    font-size: 0.78rem;
+    color: var(--text-sub);
+    padding: 4px 0;
+  }
+
+  .id-row {
+    display: flex;
+    gap: 6px;
+    align-items: center;
+    width: 100%;
+  }
+  .id-row input[type="text"] {
+    flex: 1 1 auto;
+    width: 0;
+    padding: 8px 8px;
+  }
+  .id-private-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    background: #141620;
+    border: 1px solid var(--border);
+    padding: 7px 9px;
+    border-radius: 7px;
+    font-size: 0.8rem;
+    color: #fff;
+    cursor: pointer;
+    user-select: none;
+    white-space: nowrap;
+    flex-shrink: 0;
+    height: 39px;
+  }
+  .id-private-chip input {
+    accent-color: var(--accent);
+    width: 15px;
+    height: 15px;
+    margin: 0;
+    flex-shrink: 0;
+  }
+
+  .tri-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 6px;
+    width: 100%;
+  }
+
+  .radio-row,
+  .check-grid {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 7px;
+    width: 100%;
+  }
+  .chip-label {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    background: #141620;
+    border: 1px solid var(--border);
+    padding: 7px 11px;
+    border-radius: 20px;
+    font-size: 0.82rem;
+    color: #fff;
+    cursor: pointer;
+    user-select: none;
+    max-width: 100%;
+  }
+  .chip-label input {
+    accent-color: var(--accent);
+    width: 16px;
+    height: 16px;
+    margin: 0;
+    flex-shrink: 0;
+  }
+
+  /* バンド別データカード */
+  .band-config-card {
+    background: #181b27;
+    border: 1px solid var(--border);
+    border-radius: 9px;
+    padding: 10px;
+    margin-bottom: 10px;
+    overflow-x: hidden;
+  }
+  .band-config-header {
+    display: flex;
+    align-items: center;
+    justify-content: flex-start;
+    gap: 8px;
+    margin-bottom: 8px;
+    min-height: 28px;
+  }
+  .band-config-header.is-logo {
+    justify-content: center;
+  }
+  .band-config-header img.ui-logo {
+    height: 28px;
+    max-width: 210px;
+    width: auto;
+    object-fit: contain;
+    display: block;
+  }
+  .band-inputs {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 6px;
+    margin-bottom: 6px;
+  }
+  .band-inputs.other-single {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .band-songs {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 6px;
+  }
+  .band-config-card input {
+    padding: 7px 8px;
+    font-size: 16px;
+  }
+
+  /* プレビュー＆保存 */
+  .preview-panel {
+    flex: 1 1 480px;
+    width: 100%;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    background: var(--panel-bg);
+    border-radius: 14px;
+    padding: 16px;
+    border: 1px solid var(--border);
+    overflow-x: hidden;
+  }
+  .canvas-wrapper {
+    width: 100%;
+    max-width: 520px;
+    aspect-ratio: 1240 / 1754;
+    box-shadow: 0 12px 32px rgba(0, 0, 0, 0.55);
+    border-radius: 4px;
+    overflow: hidden;
+    background: #111;
+  }
+  canvas {
+    width: 100%;
+    height: 100%;
+    display: block;
+  }
+  .action-bar {
+    margin-top: 14px;
+    display: flex;
+    gap: 10px;
+    width: 100%;
+    max-width: 520px;
+  }
+  .btn-download {
+    flex: 1;
+    background: linear-gradient(135deg, #ff3b72, #ff6b4a);
+    color: #fff;
+    border: none;
+    padding: 13px 16px;
+    border-radius: 9px;
+    font-family: inherit;
+    font-size: 0.98rem;
+    font-weight: 800;
+    cursor: pointer;
+    box-shadow: 0 4px 15px rgba(255, 59, 114, 0.35);
+  }
+  .btn-download:active { transform: scale(0.99); }
+  .size-note {
+    font-size: 0.74rem;
+    color: var(--text-sub);
+    margin-top: 8px;
+    text-align: center;
+  }
+
+  @media (max-width: 600px) {
+    body { padding: 10px 8px 28px; }
+    .editor-panel, .preview-panel {
+      padding: 12px;
+      border-radius: 10px;
+      height: auto;
+      max-height: none;
+      overflow-y: visible;
+    }
+    .form-grid {
+      grid-template-columns: minmax(0, 1fr);
+      gap: 6px;
+    }
+    .band-songs {
+      grid-template-columns: minmax(0, 1fr);
+      gap: 6px;
+    }
+    .chip-label {
+      padding: 8px 10px;
+      font-size: 0.8rem;
+    }
+    .draft-status {
+      margin-left: 0;
+      width: 100%;
+    }
+  }
+</style>
+</head>
+<body>
+
+<h1>🎸 バンドリ！ガルパ履歴書メーカー（A4縦サイズ）</h1>
+
+<div class="app-container">
+  <!-- 入力フォーム（上下スクロール可） -->
+  <div class="editor-panel" id="editorPanel">
+    <div class="draft-bar">
+      <button type="button" class="btn-draft-save" id="saveDraftBtn">💾 一時保存する</button>
+      <button type="button" class="btn-draft-reset" id="resetDraftBtn">↺ すべて空にする</button>
+      <span class="draft-status" id="draftStatus">自動一時保存対応</span>
+    </div>
+
+    <div class="section-title">① 基本プロフィール</div>
+    <div class="form-grid">
+      <div class="form-group full">
+        <label>背景画像（推しキャラやスクショなど）</label>
+        <input type="file" id="bgTopInput" accept="image/*">
+      </div>
+
+      <div class="form-group">
+        <label>プレイヤー名</label>
+        <input type="text" id="playerName" value="" placeholder="例：戸山香澄">
+      </div>
+      <div class="form-group">
+        <label>ガルパ歴</label>
+        <input type="text" id="history" value="" placeholder="例：3年">
+      </div>
+      <div class="form-group">
+        <label>ランク</label>
+        <input type="text" id="rank" value="" placeholder="例：300">
+      </div>
+      <div class="form-group">
+        <label>ID（最大9ケタ or 非公開）</label>
+        <div class="id-row">
+          <input type="text" id="playerId" maxlength="9" placeholder="最大9ケタ" value="">
+          <label class="id-private-chip"><input type="checkbox" id="idPrivate">非公開</label>
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label>プレイ時間帯</label>
+        <input type="text" id="playTime" value="" placeholder="例：夜・休日">
+      </div>
+      <div class="form-group">
+        <label>使う指</label>
+        <input type="text" id="fingers" value="" placeholder="例：親指 / 人差し指">
+      </div>
+
+      <div class="form-group">
+        <label>音符速度</label>
+        <input type="text" id="noteSpeed" value="" placeholder="例：10.50">
+      </div>
+      <div class="form-group">
+        <label>レーティング</label>
+        <input type="text" id="rating" value="" placeholder="例：13500">
+      </div>
+
+      <div class="form-group full">
+        <label>イベント参加</label>
+        <div class="radio-row">
+          <label class="chip-label"><input type="radio" name="eventStyle" value="ボイスタ以上狙い">ボイスタ以上狙い</label>
+          <label class="chip-label"><input type="radio" name="eventStyle" value="報酬回収">報酬回収</label>
+          <label class="chip-label"><input type="radio" name="eventStyle" value="時間のある時">時間のある時</label>
+        </div>
+      </div>
+
+      <div class="form-group full">
+        <label>フレンド募集</label>
+        <div class="radio-row">
+          <label class="chip-label"><input type="radio" name="friendRecruit" value="募集中">募集中</label>
+          <label class="chip-label"><input type="radio" name="friendRecruit" value="募集してない">募集してない</label>
+        </div>
+      </div>
+
+      <div class="form-group full">
+        <label>推しバンド</label>
+        <div class="check-grid" id="oshiBandChecks"></div>
+      </div>
+
+      <div class="form-group full">
+        <label>推しキャラ</label>
+        <input type="text" id="oshiChar" value="" placeholder="例：戸山香澄、長崎そよ">
+      </div>
+
+      <div class="form-group">
+        <label>フルコンボ楽曲数（HARD / EX / SP）</label>
+        <div class="tri-grid">
+          <input type="text" id="fcHard" value="" placeholder="HARD">
+          <input type="text" id="fcExpert" value="" placeholder="EX">
+          <input type="text" id="fcSpecial" value="" placeholder="SP">
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label>オールパーフェクト楽曲数（HARD / EX / SP）</label>
+        <div class="tri-grid">
+          <input type="text" id="apHard" value="" placeholder="HARD">
+          <input type="text" id="apExpert" value="" placeholder="EX">
+          <input type="text" id="apSpecial" value="" placeholder="SP">
+        </div>
+      </div>
+
+      <div class="form-group full">
+        <label>一言コメント（改行可）</label>
+        <textarea id="comment" placeholder="自由にお書きください"></textarea>
+      </div>
+    </div>
+
+    <div class="section-title">② バンド別データ</div>
+    <div id="bandListContainer"></div>
+  </div>
+
+  <!-- プレビュー＆保存 -->
+  <div class="preview-panel" id="previewPanel">
+    <div class="canvas-wrapper">
+      <canvas id="resumeCanvas" width="1240" height="1754"></canvas>
+    </div>
+    <div class="action-bar">
+      <button class="btn-download" id="downloadBtn">📥 A4高画質PNGで保存する</button>
+    </div>
+    <div class="size-note">出力解像度: 1240 × 1754 px（A4縦比率 1 : √2 / 150dpi相当）</div>
+  </div>
+</div>
+
+<script>
+const LOGO_PATHS = {
+  popipa: "https://raw.githubusercontent.com/Yu72323/bandori-logos/refs/heads/main/%E3%83%90%E3%83%B3%E3%83%89%E3%83%AD%E3%82%B4%E3%82%A2%E3%82%A4%E3%82%B3%E3%83%B301-1a_Poppin'Party.png",
+  afterglow: "https://raw.githubusercontent.com/Yu72323/bandori-logos/refs/heads/main/%E3%83%90%E3%83%B3%E3%83%89%E3%83%AD%E3%82%B4%E3%82%A2%E3%82%A4%E3%82%B3%E3%83%B302-1b_Afterglow.png",
+  pasupare: "https://raw.githubusercontent.com/Yu72323/bandori-logos/refs/heads/main/%E3%83%90%E3%83%B3%E3%83%89%E3%83%AD%E3%82%B4%E3%82%A2%E3%82%A4%E3%82%B3%E3%83%B303-1a_Pastel%EF%BC%8APalettes.png",
+  roselia: "https://raw.githubusercontent.com/Yu72323/bandori-logos/refs/heads/main/%E3%83%90%E3%83%B3%E3%83%89%E3%83%AD%E3%82%B4%E3%82%A2%E3%82%A4%E3%82%B3%E3%83%B304-1a_Roselia.png",
+  harohapi: "https://raw.githubusercontent.com/Yu72323/bandori-logos/refs/heads/main/%E3%83%90%E3%83%B3%E3%83%89%E3%83%AD%E3%82%B4%E3%82%A2%E3%82%A4%E3%82%B3%E3%83%B305-1a_%E3%83%8F%E3%83%AD%E3%83%BC%E3%80%81%E3%83%8F%E3%83%83%E3%83%94%E3%83%BC%E3%83%AF%E3%83%BC%E3%83%AB%E3%83%89%EF%BC%81.png",
+  morfonica: "https://raw.githubusercontent.com/Yu72323/bandori-logos/refs/heads/main/%E3%83%90%E3%83%B3%E3%83%89%E3%83%AD%E3%82%B4%E3%82%A2%E3%82%A4%E3%82%B3%E3%83%B306-1a_Morfonica.png",
+  ras: "https://raw.githubusercontent.com/Yu72323/bandori-logos/refs/heads/main/%E3%83%90%E3%83%B3%E3%83%89%E3%83%AD%E3%82%B4%E3%82%A2%E3%82%A4%E3%82%B3%E3%83%B307-1a_RAISE%20A%20SUILEN.png",
+  mygo: "https://raw.githubusercontent.com/Yu72323/bandori-logos/refs/heads/main/%E3%83%90%E3%83%B3%E3%83%89%E3%83%AD%E3%82%B4%E3%82%A2%E3%82%A4%E3%82%B3%E3%83%B308-1a_MyGO%21%21%21%21%21.png"
+};
+
+const STORAGE_KEY = 'garupa_resume_blank_draft_v3';
+
+function makeFallbackLogoSvg(text, bgStart, bgEnd, accentColor, subNote) {
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="360" height="84" viewBox="0 0 360 84">
+    <defs>
+      <linearGradient id="g" x1="0%" y1="0%" x2="100%" y2="100%">
+        <stop offset="0%" stop-color="${bgStart}"/>
+        <stop offset="100%" stop-color="${bgEnd}"/>
+      </linearGradient>
+    </defs>
+    <rect x="3" y="3" width="354" height="78" rx="14" fill="url(#g)" stroke="#ffffff" stroke-width="3"/>
+    <rect x="9" y="9" width="342" height="66" rx="10" fill="none" stroke="${accentColor}" stroke-width="2.5"/>
+    <text x="180" y="${subNote ? '41' : '49'}" text-anchor="middle" dominant-baseline="middle"
+          font-family="'M PLUS Rounded 1c', sans-serif" font-weight="900"
+          font-size="${text.length > 13 ? '23' : text.length > 9 ? '27' : '31'}"
+          fill="#ffffff" stroke="#12141f" stroke-width="5" paint-order="stroke">${text}</text>
+    ${subNote ? `<text x="180" y="64" text-anchor="middle" dominant-baseline="middle"
+          font-family="'M PLUS Rounded 1c', sans-serif" font-weight="800" font-size="13"
+          fill="#fff59d">${subNote}</text>` : ''}
+  </svg>`;
+  return 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
+}
+
+const BANDS = [
+  { id: 'popipa',    name: "Poppin'Party",              short: "Poppin'Party", color: "#FF3B72", isBand: true,  fallbackSrc: makeFallbackLogoSvg("Poppin'Party", "#FF3B72", "#FF85A6", "#FFE082", "♪") },
+  { id: 'afterglow', name: "Afterglow",                 short: "Afterglow",    color: "#E53935", isBand: true,  fallbackSrc: makeFallbackLogoSvg("Afterglow", "#C62828", "#FF5252", "#FFCDD2", "") },
+  { id: 'pasupare',  name: "Pastel＊Palettes",           short: "Pastel＊Palettes", color: "#38D39F", isBand: true, fallbackSrc: makeFallbackLogoSvg("Pastel＊Palettes", "#16A085", "#55EFC4", "#FFF59D", "") },
+  { id: 'roselia',   name: "Roselia",                   short: "Roselia",      color: "#5C6BC0", isBand: true,  fallbackSrc: makeFallbackLogoSvg("Roselia", "#283593", "#5C6BC0", "#B39DDB", "") },
+  { id: 'harohapi',  name: "ハロー、ハッピーワールド！", short: "ハロハピ",     color: "#FFC107", isBand: true,  fallbackSrc: makeFallbackLogoSvg("ハロー、ハッピーワールド！", "#F57F17", "#FFCA28", "#FFF9C4", "") },
+  { id: 'morfonica', name: "Morfonica",                 short: "Morfonica",    color: "#29B6F6", isBand: true,  fallbackSrc: makeFallbackLogoSvg("Morfonica", "#0277BD", "#4FC3F7", "#E1F5FE", "") },
+  { id: 'ras',       name: "RAISE A SUILEN",            short: "RAS",          color: "#00ACC1", isBand: true,  fallbackSrc: makeFallbackLogoSvg("RAISE A SUILEN", "#006064", "#26C6DA", "#84FFFF", "") },
+  { id: 'mygo',      name: "MyGO!!!!!",                 short: "MyGO!!!!!",    color: "#3388BB", isBand: true,  fallbackSrc: makeFallbackLogoSvg("MyGO!!!!!", "#1B4F72", "#3388BB", "#AED6F1", "") },
+  { id: 'other',     name: "その他",                    short: "その他",       color: "#9E9E9E", isBand: false, fallbackSrc: null }
+];
+
+const logoImgs = {};
+const logoDisplaySrc = {};
+let bgTopImg = null;
+
+BANDS.forEach(b => {
+  if (!b.isBand) return;
+  const customPath = (LOGO_PATHS[b.id] || '').trim();
+  const img = new Image();
+  img.crossOrigin = 'anonymous';
+  img.onload = () => {
+    logoImgs[b.id] = img;
+    drawResume();
+  };
+  img.onerror = () => {
+    const fb = new Image();
+    fb.onload = () => {
+      logoImgs[b.id] = fb;
+      drawResume();
+    };
+    fb.src = b.fallbackSrc;
+    logoDisplaySrc[b.id] = b.fallbackSrc;
+    updateUiLogoSrc(b.id, b.fallbackSrc);
+  };
+  const chosen = customPath || b.fallbackSrc;
+  logoDisplaySrc[b.id] = chosen;
+  img.src = chosen;
+});
+
+function updateUiLogoSrc(bandId, src) {
+  const el = document.querySelector(`img.ui-logo[data-band-id="${bandId}"]`);
+  if (el && el.src !== src) el.src = src;
+}
+
+const oshiChecksEl = document.getElementById('oshiBandChecks');
+const bandListEl = document.getElementById('bandListContainer');
+
+BANDS.forEach(b => {
+  if (b.isBand) {
+    const lbl = document.createElement('label');
+    lbl.className = 'chip-label';
+    lbl.innerHTML = `<input type="checkbox" class="oshi-band-cb" value="${b.id}">${b.short}`;
+    oshiChecksEl.appendChild(lbl);
+  }
+
+  const card = document.createElement('div');
+  card.className = 'band-config-card';
+
+  if (b.isBand) {
+    card.innerHTML = `
+      <div class="band-config-header is-logo">
+        <img class="ui-logo" data-band-id="${b.id}" src="${logoDisplaySrc[b.id] || b.fallbackSrc}" alt="${b.name}">
+      </div>
+      <div class="band-inputs">
+        <div>
+          <label>バンドランク</label>
+          <input type="text" id="b_rank_${b.id}" value="" placeholder="例：50">
+        </div>
+        <div>
+          <label>バンド別レート</label>
+          <input type="text" id="b_rate_${b.id}" value="" placeholder="例：1500">
+        </div>
+        <div>
+          <label>編成ランク</label>
+          <input type="text" id="b_deck_${b.id}" value="" placeholder="例：SSS1">
+        </div>
+      </div>
+      <div class="band-songs">
+        <div>
+          <label>オリジナルソング</label>
+          <input type="text" id="b_orig_${b.id}" value="" placeholder="曲名を入力">
+        </div>
+        <div>
+          <label>カバー・エクストラソング</label>
+          <input type="text" id="b_cov_${b.id}" value="" placeholder="曲名を入力">
+        </div>
+      </div>
+    `;
+  } else {
+    card.innerHTML = `
+      <div class="band-config-header">
+        <strong style="color:${b.color}; font-size:0.9rem;">■ ${b.name}</strong>
+      </div>
+      <div class="band-inputs other-single">
+        <div>
+          <label>バンド別レート</label>
+          <input type="text" id="b_rate_${b.id}" value="" placeholder="例：1500">
+        </div>
+      </div>
+      <div class="band-songs">
+        <div>
+          <label>オリジナルソング</label>
+          <input type="text" id="b_orig_${b.id}" value="" placeholder="曲名を入力">
+        </div>
+        <div>
+          <label>カバー・エクストラソング</label>
+          <input type="text" id="b_cov_${b.id}" value="" placeholder="曲名を入力">
+        </div>
+      </div>
+    `;
+  }
+  bandListEl.appendChild(card);
+});
+
+const TEXT_INPUT_IDS = [
+  'playerName', 'history', 'rank', 'playerId', 'playTime', 'fingers',
+  'noteSpeed', 'rating', 'oshiChar', 'fcHard', 'fcExpert', 'fcSpecial',
+  'apHard', 'apExpert', 'apSpecial', 'comment'
+];
+
+function collectFormState() {
+  const bandsData = {};
+  BANDS.forEach(b => {
+    bandsData[b.id] = {
+      rank: b.isBand ? (document.getElementById(`b_rank_${b.id}`)?.value ?? '') : '',
+      rate: document.getElementById(`b_rate_${b.id}`)?.value ?? '',
+      deckRank: b.isBand ? (document.getElementById(`b_deck_${b.id}`)?.value ?? '') : '',
+      orig: document.getElementById(`b_orig_${b.id}`)?.value ?? '',
+      cover: document.getElementById(`b_cov_${b.id}`)?.value ?? ''
+    };
+  });
+
+  const fields = {};
+  TEXT_INPUT_IDS.forEach(id => {
+    const el = document.getElementById(id);
+    if (el) fields[id] = el.value;
+  });
+
+  return {
+    fields,
+    idPrivate: Boolean(document.getElementById('idPrivate')?.checked),
+    eventStyle: document.querySelector('input[name="eventStyle"]:checked')?.value || '',
+    friendRecruit: document.querySelector('input[name="friendRecruit"]:checked')?.value || '',
+    oshiBands: Array.from(document.querySelectorAll('.oshi-band-cb:checked')).map(c => c.value),
+    bandsData,
+    savedAt: new Date().toLocaleTimeString('ja-JP', { hour: '2-digit', minute: '2-digit', second: '2-digit' })
+  };
+}
+
+function saveDraft(manual = false) {
+  try {
+    const state = collectFormState();
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    const statusEl = document.getElementById('draftStatus');
+    if (statusEl) {
+      statusEl.textContent = manual
+        ? `一時保存しました（${state.savedAt}）`
+        : `自動保存済み（${state.savedAt}）`;
+    }
+  } catch (err) {}
+}
+
+function restoreDraft() {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (!raw) return;
+    const state = JSON.parse(raw);
+
+    if (state.fields) {
+      Object.entries(state.fields).forEach(([id, val]) => {
+        const el = document.getElementById(id);
+        if (el) el.value = val;
+      });
+    }
+
+    const privEl = document.getElementById('idPrivate');
+    if (privEl && typeof state.idPrivate === 'boolean') {
+      privEl.checked = state.idPrivate;
+    }
+
+    if (state.eventStyle) {
+      const evRadio = document.querySelector(`input[name="eventStyle"][value="${CSS.escape(state.eventStyle)}"]`);
+      if (evRadio) evRadio.checked = true;
+    }
+
+    if (state.friendRecruit) {
+      const frRadio = document.querySelector(`input[name="friendRecruit"][value="${CSS.escape(state.friendRecruit)}"]`);
+      if (frRadio) frRadio.checked = true;
+    }
+
+    if (Array.isArray(state.oshiBands)) {
+      document.querySelectorAll('.oshi-band-cb').forEach(cb => {
+        cb.checked = state.oshiBands.includes(cb.value);
+      });
+    }
+
+    if (state.bandsData) {
+      Object.entries(state.bandsData).forEach(([id, data]) => {
+        const rankEl = document.getElementById(`b_rank_${id}`);
+        const rateEl = document.getElementById(`b_rate_${id}`);
+        const deckEl = document.getElementById(`b_deck_${id}`);
+        const origEl = document.getElementById(`b_orig_${id}`);
+        const covEl  = document.getElementById(`b_cov_${id}`);
+        if (rankEl && data.rank !== undefined) rankEl.value = data.rank;
+        if (rateEl && data.rate !== undefined) rateEl.value = data.rate;
+        if (deckEl && data.deckRank !== undefined) deckEl.value = data.deckRank;
+        if (origEl && data.orig !== undefined) origEl.value = data.orig;
+        if (covEl && data.cover !== undefined) covEl.value = data.cover;
+      });
+    }
+
+    const statusEl = document.getElementById('draftStatus');
+    if (statusEl && state.savedAt) {
+      statusEl.textContent = `一時保存データを復元（${state.savedAt}）`;
+    }
+  } catch (err) {}
+}
+
+document.getElementById('saveDraftBtn').addEventListener('click', () => saveDraft(true));
+document.getElementById('resetDraftBtn').addEventListener('click', () => {
+  localStorage.removeItem(STORAGE_KEY);
+  window.location.reload();
+});
+
+function loadImageFile(file, callback) {
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = (e) => {
+    const img = new Image();
+    img.onload = () => callback(img);
+    img.src = e.target.result;
+  };
+  reader.readAsDataURL(file);
+}
+
+document.getElementById('bgTopInput').addEventListener('change', (e) => {
+  loadImageFile(e.target.files[0], (img) => { bgTopImg = img; drawResume(); });
+});
+
+document.querySelectorAll('input, textarea, select').forEach(el => {
+  const onChange = () => {
+    drawResume();
+    saveDraft(false);
+  };
+  el.addEventListener('input', onChange);
+  el.addEventListener('change', onChange);
+});
+
+function syncEditorHeight() {
+  const previewPanel = document.getElementById('previewPanel');
+  const editorPanel = document.getElementById('editorPanel');
+  if (!previewPanel || !editorPanel) return;
+  if (window.innerWidth > 600) {
+    const h = previewPanel.offsetHeight;
+    if (h > 200) {
+      editorPanel.style.setProperty('--panel-sync-height', h + 'px');
+    }
+  } else {
+    editorPanel.style.removeProperty('--panel-sync-height');
+  }
+}
+
+window.addEventListener('resize', syncEditorHeight);
+
+function roundRect(ctx, x, y, w, h, r) {
+  ctx.beginPath();
+  ctx.moveTo(x + r, y);
+  ctx.arcTo(x + w, y, x + w, y + h, r);
+  ctx.arcTo(x + w, y + h, x, y + h, r);
+  ctx.arcTo(x, y + h, x, y, r);
+  ctx.arcTo(x, y, x + w, y, r);
+  ctx.closePath();
+}
+
+function drawCoverImage(ctx, img, x, y, w, h) {
+  const ir = img.width / img.height;
+  const rr = w / h;
+  let sx, sy, sw, sh;
+  if (ir > rr) {
+    sh = img.height; sw = sh * rr;
+    sx = (img.width - sw) / 2; sy = 0;
+  } else {
+    sw = img.width; sh = sw / rr;
+    sx = 0; sy = (img.height - sh) / 2;
+  }
+  ctx.drawImage(img, sx, sy, sw, sh, x, y, w, h);
+}
+
+function drawOutlinedText(ctx, text, x, y, font, fillStyle, strokeStyle = '#111', lineWidth = 6, align = 'center', maxWidth = 9999) {
+  if (!text) return;
+  ctx.save();
+  ctx.font = font;
+  ctx.textAlign = align;
+  ctx.textBaseline = 'middle';
+  ctx.lineJoin = 'round';
+  ctx.strokeStyle = strokeStyle;
+  ctx.lineWidth = lineWidth;
+  ctx.strokeText(text, x, y, maxWidth);
+  ctx.fillStyle = fillStyle;
+  ctx.fillText(text, x, y, maxWidth);
+  ctx.restore();
+}
+
+function drawOshiCharAutoWrap(ctx, text, cx, topY, maxW) {
+  const raw = (text || '').trim();
+  if (!raw) return;
+
+  const fontSize = 27;
+  const fontStr = `900 ${fontSize}px "M PLUS Rounded 1c", sans-serif`;
+  ctx.save();
+  ctx.font = fontStr;
+
+  if (ctx.measureText(raw).width <= maxW) {
+    ctx.restore();
+    drawOutlinedText(ctx, raw, cx, topY + 26, fontStr, '#1b1d29', '#ffffff', 6.5, 'center', maxW);
+    return;
+  }
+
+  let line1 = '';
+  let line2 = '';
+  let bestSplit = -1;
+
+  for (let i = 1; i < raw.length; i++) {
+    const candidate = raw.slice(0, i);
+    if (ctx.measureText(candidate).width <= maxW) {
+      const ch = raw[i - 1];
+      if (ch === '、' || ch === '，' || ch === ',' || ch === '・' || ch === ' ' || ch === ' ') {
+        bestSplit = i;
+      }
+    } else {
+      if (bestSplit === -1) bestSplit = Math.max(1, i - 1);
+      break;
+    }
+  }
+
+  if (bestSplit === -1) bestSplit = Math.ceil(raw.length / 2);
+  line1 = raw.slice(0, bestSplit).trim();
+  line2 = raw.slice(bestSplit).trim();
+
+  ctx.restore();
+
+  drawOutlinedText(ctx, line1, cx, topY + 14, '900 25px "M PLUS Rounded 1c", sans-serif', '#1b1d29', '#ffffff', 6, 'center', maxW);
+  if (line2) {
+    drawOutlinedText(ctx, line2, cx, topY + 46, '900 25px "M PLUS Rounded 1c", sans-serif', '#1b1d29', '#ffffff', 6, 'center', maxW);
+  }
+}
+
+function getDeckRankGradient(ctx, rankText, x, y, w, h) {
+  const upper = (rankText || '').toUpperCase();
+  const grad = ctx.createLinearGradient(x - w / 2, y - h / 2, x + w / 2, y + h / 2);
+
+  if (upper.includes('S')) {
+    grad.addColorStop(0.00, '#e1bee7');
+    grad.addColorStop(0.35, '#80deea');
+    grad.addColorStop(0.70, '#c8e6c9');
+    grad.addColorStop(1.00, '#fff59d');
+    return grad;
+  }
+  if (upper.includes('A')) {
+    grad.addColorStop(0.00, '#ff5252');
+    grad.addColorStop(1.00, '#ffffff');
+    return grad;
+  }
+  if (upper.includes('B')) {
+    grad.addColorStop(0.00, '#ffb300');
+    grad.addColorStop(1.00, '#ffffff');
+    return grad;
+  }
+  if (upper.includes('C')) {
+    grad.addColorStop(0.00, '#4caf50');
+    grad.addColorStop(1.00, '#ffffff');
+    return grad;
+  }
+  return '#ffd54f';
+}
+
+function drawHandCircle(ctx, cx, cy, rx, ry) {
+  ctx.save();
+  ctx.strokeStyle = '#ff1744';
+  ctx.lineWidth = 4.5;
+  ctx.beginPath();
+  ctx.ellipse(cx, cy, rx, ry, -0.06, 0, Math.PI * 2);
+  ctx.stroke();
+  ctx.restore();
+}
+
+function drawLabelPill(ctx, x, y, w, h, text) {
+  ctx.save();
+  ctx.fillStyle = 'rgba(24, 26, 36, 0.88)';
+  roundRect(ctx, x, y, w, h, h / 2);
+  ctx.fill();
+  ctx.strokeStyle = 'rgba(255,255,255,0.25)';
+  ctx.lineWidth = 1.5;
+  ctx.stroke();
+  ctx.fillStyle = '#ffffff';
+  ctx.font = '800 20px "M PLUS Rounded 1c", sans-serif';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillText(text, x + w / 2, y + h / 2 + 1, w - 16);
+  ctx.restore();
+}
+
+function drawBandLogo(ctx, band, cx, cy, maxW, maxH) {
+  const img = logoImgs[band.id];
+  if (img && img.complete && img.naturalWidth > 0) {
+    const ratio = Math.min(maxW / img.naturalWidth, maxH / img.naturalHeight);
+    const dw = img.naturalWidth * ratio;
+    const dh = img.naturalHeight * ratio;
+    ctx.drawImage(img, cx - dw / 2, cy - dh / 2, dw, dh);
+  }
+}
+
+function drawDiffBadge(ctx, x, y, w, h, label, bgColor) {
+  ctx.save();
+  ctx.fillStyle = bgColor;
+  roundRect(ctx, x, y, w, h, h / 2);
+  ctx.fill();
+  ctx.strokeStyle = '#fff';
+  ctx.lineWidth = 1.5;
+  ctx.stroke();
+  ctx.fillStyle = '#fff';
+  ctx.font = '900 13px "M PLUS Rounded 1c", sans-serif';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillText(label, x + w / 2, y + h / 2 + 1);
+  ctx.restore();
+}
+
+function drawResume() {
+  const canvas = document.getElementById('resumeCanvas');
+  const ctx = canvas.getContext('2d');
+  const W = 1240;
+  const H = 1754;
+  const splitY = 930;
+
+  ctx.clearRect(0, 0, W, H);
+
+  // 1. 上半分
+  ctx.save();
+  ctx.beginPath();
+  ctx.rect(0, 0, W, splitY);
+  ctx.clip();
+
+  if (bgTopImg) {
+    drawCoverImage(ctx, bgTopImg, 0, 0, W, splitY);
+    const grad = ctx.createLinearGradient(0, 0, W, 0);
+    grad.addColorStop(0, 'rgba(15,18,30,0.42)');
+    grad.addColorStop(0.5, 'rgba(15,18,30,0.12)');
+    grad.addColorStop(1, 'rgba(15,18,30,0.45)');
+    ctx.fillStyle = grad;
+    ctx.fillRect(0, 0, W, splitY);
+  } else {
+    const bgGrad = ctx.createLinearGradient(0, 0, W, splitY);
+    bgGrad.addColorStop(0, '#232842');
+    bgGrad.addColorStop(0.5, '#35294a');
+    bgGrad.addColorStop(1, '#1d2238');
+    ctx.fillStyle = bgGrad;
+    ctx.fillRect(0, 0, W, splitY);
+  }
+  ctx.restore();
+
+  ctx.save();
+  ctx.fillStyle = 'rgba(255,255,255,0.92)';
+  roundRect(ctx, 24, 22, 340, 86, 16);
+  ctx.fill();
+  ctx.fillStyle = '#ff3b72';
+  roundRect(ctx, 24, 22, 340, 44, 16);
+  ctx.fill();
+  ctx.fillRect(24, 46, 340, 20);
+  ctx.fillStyle = '#fff';
+  ctx.font = '900 24px "M PLUS Rounded 1c", sans-serif';
+  ctx.textAlign = 'center';
+  ctx.fillText('バンドリ！ガルパ履歴書', 194, 52);
+  ctx.fillStyle = '#222';
+  ctx.font = '800 21px "M PLUS Rounded 1c", sans-serif';
+  ctx.fillText('プロフィール', 194, 92);
+  ctx.restore();
+
+  const lx = 28;
+  const lw = 350;
+  let curY = 128;
+
+  drawLabelPill(ctx, lx, curY, lw, 34, 'プレイヤー名');
+  drawOutlinedText(ctx, document.getElementById('playerName').value, lx + lw/2, curY + 60, '900 38px "M PLUS Rounded 1c", sans-serif', '#1b1d29', '#ffffff', 8, 'center', lw);
+  curY += 94;
+
+  const halfW = (lw - 14) / 2;
+  drawLabelPill(ctx, lx, curY, halfW, 34, 'ガルパ歴');
+  drawLabelPill(ctx, lx + halfW + 14, curY, halfW, 34, 'ランク');
+  drawOutlinedText(ctx, document.getElementById('history').value, lx + halfW/2, curY + 58, '900 34px "M PLUS Rounded 1c", sans-serif', '#1b1d29', '#ffffff', 7, 'center', halfW);
+  drawOutlinedText(ctx, document.getElementById('rank').value, lx + halfW + 14 + halfW/2, curY + 58, '900 34px "M PLUS Rounded 1c", sans-serif', '#1b1d29', '#ffffff', 7, 'center', halfW);
+  curY += 90;
+
+  drawLabelPill(ctx, lx, curY, lw, 34, 'プレイヤーID');
+  const isPrivate = document.getElementById('idPrivate').checked;
+  const idText = isPrivate ? '非公開' : (document.getElementById('playerId').value || '');
+  drawOutlinedText(ctx, idText, lx + lw/2, curY + 58, '900 32px "M PLUS Rounded 1c", sans-serif', '#1b1d29', '#ffffff', 7, 'center', lw);
+  curY += 90;
+
+  drawLabelPill(ctx, lx, curY, lw, 34, 'プレイ時間帯');
+  drawOutlinedText(ctx, document.getElementById('playTime').value, lx + lw/2, curY + 58, '900 30px "M PLUS Rounded 1c", sans-serif', '#1b1d29', '#ffffff', 7, 'center', lw);
+  curY += 90;
+
+  drawLabelPill(ctx, lx, curY, lw, 34, 'イベント参加');
+  const evOpts = ['ボイスタ以上狙い', '報酬回収', '時間のある時'];
+  const evVal = document.querySelector('input[name="eventStyle"]:checked')?.value;
+  const evCenters = [lx + 78, lx + 206, lx + 306];
+  const evMaxW = [135, 92, 95];
+  const evCircleRx = [68, 45, 48];
+  evOpts.forEach((opt, i) => {
+    drawOutlinedText(ctx, opt, evCenters[i], curY + 58, '900 20px "M PLUS Rounded 1c", sans-serif', '#1b1d29', '#ffffff', 5.5, 'center', evMaxW[i]);
+    if (opt === evVal) drawHandCircle(ctx, evCenters[i], curY + 58, evCircleRx[i], 20);
+  });
+  curY += 90;
+
+  drawLabelPill(ctx, lx, curY, lw, 34, '使う指');
+  drawOutlinedText(ctx, document.getElementById('fingers').value, lx + lw/2, curY + 58, '900 32px "M PLUS Rounded 1c", sans-serif', '#1b1d29', '#ffffff', 7, 'center', lw);
+  curY += 90;
+
+  drawLabelPill(ctx, lx, curY, halfW, 34, '音符速度');
+  drawLabelPill(ctx, lx + halfW + 14, curY, halfW, 34, 'レーティング');
+  drawOutlinedText(ctx, document.getElementById('noteSpeed').value, lx + halfW/2, curY + 58, '900 34px "M PLUS Rounded 1c", sans-serif', '#1b1d29', '#ffffff', 7, 'center', halfW);
+  drawOutlinedText(ctx, document.getElementById('rating').value, lx + halfW + 14 + halfW/2, curY + 58, '900 34px "M PLUS Rounded 1c", sans-serif', '#1b1d29', '#ffffff', 7, 'center', halfW);
+  curY += 90;
+
+  drawLabelPill(ctx, lx, curY, lw, 34, 'フレンド募集');
+  const frOpts = ['募集中', '募集してない'];
+  const frVal = document.querySelector('input[name="friendRecruit"]:checked')?.value;
+  const frCenters = [lx + 92, lx + 255];
+  frOpts.forEach((opt, i) => {
+    drawOutlinedText(ctx, opt, frCenters[i], curY + 58, '900 25px "M PLUS Rounded 1c", sans-serif', '#1b1d29', '#ffffff', 6);
+    if (opt === frVal) drawHandCircle(ctx, frCenters[i], curY + 58, i === 0 ? 54 : 84, 21);
+  });
+
+  const rx = 822;
+  const rw = 390;
+  let rCurY = 26;
+
+  drawLabelPill(ctx, rx, rCurY, rw, 34, '推しバンド');
+  const checkedBands = Array.from(document.querySelectorAll('.oshi-band-cb:checked')).map(c => c.value);
+  const onlyBands = BANDS.filter(b => b.isBand);
+  onlyBands.forEach((b, idx) => {
+    const col = idx % 2;
+    const row = Math.floor(idx / 2);
+    const bx = rx + 98 + col * 194;
+    const by = rCurY + 66 + row * 56;
+    drawBandLogo(ctx, b, bx, by, 180, 44);
+    if (checkedBands.includes(b.id)) {
+      drawHandCircle(ctx, bx, by, 88, 24);
+    }
+  });
+  rCurY += 276;
+
+  drawLabelPill(ctx, rx, rCurY, rw, 34, '推しキャラ');
+  drawOshiCharAutoWrap(ctx, document.getElementById('oshiChar').value, rx + rw/2, rCurY + 36, rw - 8);
+  rCurY += 102;
+
+  drawLabelPill(ctx, rx, rCurY, rw, 34, 'フルコンボ楽曲数');
+  const col3W = rw / 3;
+  drawDiffBadge(ctx, rx + 8, rCurY + 42, col3W - 16, 24, 'HARD', '#ffb300');
+  drawDiffBadge(ctx, rx + col3W + 8, rCurY + 42, col3W - 16, 24, 'EXPERT', '#e53935');
+  drawDiffBadge(ctx, rx + col3W*2 + 8, rCurY + 42, col3W - 16, 24, 'SPECIAL', '#ec407a');
+  drawOutlinedText(ctx, document.getElementById('fcHard').value, rx + col3W*0.5, rCurY + 88, '900 32px "M PLUS Rounded 1c", sans-serif', '#1b1d29', '#ffffff', 7, 'center', col3W - 8);
+  drawOutlinedText(ctx, document.getElementById('fcExpert').value, rx + col3W*1.5, rCurY + 88, '900 32px "M PLUS Rounded 1c", sans-serif', '#1b1d29', '#ffffff', 7, 'center', col3W - 8);
+  drawOutlinedText(ctx, document.getElementById('fcSpecial').value, rx + col3W*2.5, rCurY + 88, '900 32px "M PLUS Rounded 1c", sans-serif', '#1b1d29', '#ffffff', 7, 'center', col3W - 8);
+  rCurY += 120;
+
+  drawLabelPill(ctx, rx, rCurY, rw, 34, 'オールパーフェクト楽曲数');
+  drawDiffBadge(ctx, rx + 8, rCurY + 42, col3W - 16, 24, 'HARD', '#ffb300');
+  drawDiffBadge(ctx, rx + col3W + 8, rCurY + 42, col3W - 16, 24, 'EXPERT', '#e53935');
+  drawDiffBadge(ctx, rx + col3W*2 + 8, rCurY + 42, col3W - 16, 24, 'SPECIAL', '#ec407a');
+  drawOutlinedText(ctx, document.getElementById('apHard').value, rx + col3W*0.5, rCurY + 88, '900 32px "M PLUS Rounded 1c", sans-serif', '#1b1d29', '#ffffff', 7, 'center', col3W - 8);
+  drawOutlinedText(ctx, document.getElementById('apExpert').value, rx + col3W*1.5, rCurY + 88, '900 32px "M PLUS Rounded 1c", sans-serif', '#1b1d29', '#ffffff', 7, 'center', col3W - 8);
+  drawOutlinedText(ctx, document.getElementById('apSpecial').value, rx + col3W*2.5, rCurY + 88, '900 32px "M PLUS Rounded 1c", sans-serif', '#1b1d29', '#ffffff', 7, 'center', col3W - 8);
+  rCurY += 120;
+
+  drawLabelPill(ctx, rx, rCurY, rw, 34, '一言コメント');
+  const commentLines = document.getElementById('comment').value.split('\n').slice(0, 4);
+  commentLines.forEach((line, idx) => {
+    drawOutlinedText(ctx, line, rx + rw/2, rCurY + 58 + idx * 35, '900 24px "M PLUS Rounded 1c", sans-serif', '#1b1d29', '#ffffff', 6, 'center', rw);
+  });
+
+  // 2. 下半分テーブル
+  const barY = splitY;
+  const barH = 74;
+
+  ctx.fillStyle = '#141622';
+  ctx.fillRect(0, barY, W, barH);
+  ctx.fillStyle = '#ff3b72';
+  ctx.fillRect(0, barY, W, 5);
+
+  const bottomY = barY + barH;
+  const bottomH = H - bottomY;
+  ctx.save();
+  ctx.beginPath();
+  ctx.rect(0, bottomY, W, bottomH);
+  ctx.clip();
+  const bGrad = ctx.createLinearGradient(0, bottomY, 0, H);
+  bGrad.addColorStop(0, '#2a1d36');
+  bGrad.addColorStop(1, '#181b29');
+  ctx.fillStyle = bGrad;
+  ctx.fillRect(0, bottomY, W, bottomH);
+  ctx.restore();
+
+  const cLogoX = 135;
+  const cRankX = 288;
+  const cRateX = 408;
+  const cDeckX = 524;
+  const cOrigX = 745;
+  const cCovX  = 1062;
+
+  ctx.fillStyle = '#ffffff';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+
+  // ※「バンドロゴ」のテロップは削除済み
+
+  ctx.font = '800 17px "M PLUS Rounded 1c", sans-serif';
+  ctx.fillText('バンド', cRankX, barY + 26);
+  ctx.fillText('ランク', cRankX, barY + 50);
+
+  ctx.fillText('バンド別', cRateX, barY + 26);
+  ctx.fillText('レーティング', cRateX, barY + 50);
+
+  ctx.fillText('編成', cDeckX, barY + 26);
+  ctx.fillText('ランク', cDeckX, barY + 50);
+
+  ctx.fillStyle = '#ffd54f';
+  ctx.font = '800 15px "M PLUS Rounded 1c", sans-serif';
+  ctx.fillText('▼ バンド別 お気に入り楽曲 ▼', (cOrigX + cCovX) / 2, barY + 20);
+
+  ctx.fillStyle = '#ffffff';
+  ctx.font = '800 18px "M PLUS Rounded 1c", sans-serif';
+  ctx.fillText('オリジナルソング', cOrigX, barY + 48);
+  ctx.fillText('カバー・エクストラソング', cCovX, barY + 48);
+
+  const padTop = 18;
+  const padBottom = 22;
+  const availH = bottomH - padTop - padBottom;
+  const rowStep = availH / BANDS.length;
+  const pillH = rowStep - 12;
+
+  BANDS.forEach((b, i) => {
+    const ry = bottomY + padTop + i * rowStep;
+    const cy = ry + pillH / 2;
+
+    ctx.save();
+    ctx.fillStyle = 'rgba(18, 20, 30, 0.86)';
+    roundRect(ctx, 28, ry, W - 56, pillH, pillH / 2);
+    ctx.fill();
+    ctx.strokeStyle = b.color;
+    ctx.lineWidth = 3.5;
+    ctx.stroke();
+
+    ctx.beginPath();
+    ctx.arc(28 + pillH / 2, cy, pillH / 2 - 4, Math.PI * 0.5, Math.PI * 1.5);
+    ctx.fillStyle = b.color;
+    ctx.fill();
+
+    ctx.setLineDash([4, 4]);
+    ctx.strokeStyle = 'rgba(255,255,255,0.28)';
+    ctx.lineWidth = 1.5;
+    [242, 334, 480, 568, 922].forEach(sx => {
+      ctx.beginPath();
+      ctx.moveTo(sx, ry + 8);
+      ctx.lineTo(sx, ry + pillH - 8);
+      ctx.stroke();
+    });
+    ctx.restore();
+
+    if (b.isBand) {
+      drawBandLogo(ctx, b, cLogoX, cy, 196, pillH - 12);
+    } else {
+      ctx.fillStyle = '#fff';
+      ctx.font = '800 22px "M PLUS Rounded 1c", sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText('その他', cLogoX, cy);
+    }
+
+    const rVal = b.isBand ? (document.getElementById(`b_rank_${b.id}`)?.value || '') : '';
+    drawOutlinedText(ctx, rVal, cRankX, cy, '900 25px "M PLUS Rounded 1c", sans-serif', '#ffffff', '#000', 5, 'center', 82);
+
+    const rtVal = document.getElementById(`b_rate_${b.id}`)?.value || '';
+    drawOutlinedText(ctx, rtVal, cRateX, cy, '900 25px "M PLUS Rounded 1c", sans-serif', '#ffffff', '#000', 5, 'center', 132);
+
+    const dkVal = b.isBand ? (document.getElementById(`b_deck_${b.id}`)?.value || '') : '';
+    const dkFill = b.isBand ? getDeckRankGradient(ctx, dkVal, cDeckX, cy, 78, pillH) : '#ffffff';
+    drawOutlinedText(ctx, dkVal, cDeckX, cy, '900 26px "M PLUS Rounded 1c", sans-serif', dkFill, '#111111', 5.5, 'center', 78);
+
+    const origVal = document.getElementById(`b_orig_${b.id}`)?.value || '';
+    drawOutlinedText(ctx, origVal, cOrigX, cy, '900 22px "M PLUS Rounded 1c", sans-serif', '#f5f5f5', '#111111', 5.5, 'center', 338);
+
+    const covVal = document.getElementById(`b_cov_${b.id}`)?.value || '';
+    drawOutlinedText(ctx, covVal, cCovX, cy, '900 22px "M PLUS Rounded 1c", sans-serif', '#f5f5f5', '#111111', 5.5, 'center', 278);
+  });
+
+  syncEditorHeight();
+}
+
+document.getElementById('downloadBtn').addEventListener('click', () => {
+  const canvas = document.getElementById('resumeCanvas');
+  const link = document.createElement('a');
+  link.download = 'garupa_resume_A4.png';
+  link.href = canvas.toDataURL('image/png');
+  link.click();
+});
+
+restoreDraft();
+document.fonts.ready.then(() => {
+  drawResume();
+  syncEditorHeight();
+});
+drawResume();
+syncEditorHeight();
+</script>
+</body>
+</html>
